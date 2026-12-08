@@ -37,13 +37,19 @@ export function cancelledIds(rows: Row[]) {
     for (let j = i - 1; j >= 0; j--) {
       const p = sorted[j]
       if (masked && c.time.getTime() - p.time.getTime() > 3 * DAY_MS) break
-      if (p.amountCents < 0 && !paired.has(p.id) && (masked || merchantKey(p.description) === key) && opposite(p, c)) {
+      if (p.amountCents < 0 && !paired.has(p.id) && (masked || sameMerchant(p, key)) && opposite(p, c)) {
         paired.add(p.id).add(c.id)
         break
       }
     }
   }
   return paired
+}
+
+// a cancellation may append the location the purchase lacked: «Скасування. PADDLE.NET* X,LONDON,GB» for «PADDLE.NET* X»
+const sameMerchant = (p: Row, key: string) => {
+  const purchase = merchantKey(p.description)
+  return key === purchase || key.startsWith(`${purchase},`)
 }
 
 const opposite = (p: Row, c: Row) =>
