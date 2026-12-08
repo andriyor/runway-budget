@@ -85,36 +85,39 @@ export function Balances() {
       {/* desktop: the overview on the left, accounts beside it; phones and tablets: one column */}
       <div className="grid gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_28rem] xl:grid-cols-[minmax(0,1fr)_32rem] lg:items-start">
         <div className="flex min-w-0 flex-col gap-4 sm:gap-6 lg:gap-4">
-          {/* one card: phones a line per currency, from sm up three columns; the rate only shows from sm up */}
-          <section
-            className={`${card} grid divide-y divide-zinc-200 py-1 sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:py-4 dark:divide-zinc-800`}
-          >
-            {currencies.map((c) => (
-              <div
-                key={c}
-                className="flex min-w-0 items-center justify-between gap-3 py-2 sm:flex-col sm:items-stretch sm:justify-start sm:px-4 sm:py-0 sm:first:pl-0 sm:last:pr-0"
-              >
-                <p className={`flex shrink-0 items-center gap-2 ${muted}`}>
-                  <CurrencyIcon currency={c} /> Total in {c}
+          {/* the total in the budget's currency, the one the charts below use, then the same total in the others */}
+          <section className={card}>
+            <p className={`flex items-center gap-2 ${muted}`}>
+              <CurrencyIcon currency={chartCurrency} /> Total in {chartCurrency}
+            </p>
+            <p className="mt-1 truncate text-2xl font-semibold text-zinc-900 tabular-nums sm:text-3xl dark:text-zinc-100">
+              {rates ? format(totalIn(chartCurrency)!, chartCurrency) : <Skeleton />}
+            </p>
+            {rates && (
+              <>
+                <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-zinc-600 tabular-nums dark:text-zinc-300">
+                  {currencies
+                    .filter((c) => c !== chartCurrency)
+                    .map((c) => (
+                      <span key={c} className="flex items-center gap-1.5">
+                        <CurrencyIcon currency={c} /> {format(totalIn(c)!, c)}
+                      </span>
+                    ))}
                 </p>
-                <p className="min-w-0 truncate text-lg font-semibold text-zinc-900 tabular-nums sm:mt-1.5 sm:text-xl dark:text-zinc-100">
-                  {rates ? format(totalIn(c)!, c) : <Skeleton />}
-                </p>
-                {rates && (
-                  <p className="mt-0.5 hidden items-center gap-1.5 text-xs text-zinc-500 tabular-nums sm:flex dark:text-zinc-400">
-                    {c === 'UAH' ? (
-                      <>
-                        <Landmark /> NBU rate · {rates.date}
-                      </>
-                    ) : (
-                      <>
+                <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-500 tabular-nums dark:text-zinc-400">
+                  <span className="flex items-center gap-1.5">
+                    <Landmark /> NBU rate · {rates.date}
+                  </span>
+                  {currencies
+                    .filter((c) => c !== 'UAH')
+                    .map((c) => (
+                      <span key={c}>
                         1 {symbols[c]} = {formatRate(rates.rates[c])} ₴
-                      </>
-                    )}
-                  </p>
-                )}
-              </div>
-            ))}
+                      </span>
+                    ))}
+                </p>
+              </>
+            )}
           </section>
 
           <BalanceHistory
