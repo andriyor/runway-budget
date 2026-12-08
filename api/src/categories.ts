@@ -382,6 +382,7 @@ export const categories = [
         ],
       },
       { id: 'helping_family', label: 'Допомога близьким' },
+      { id: 'creators_oss', label: 'Автори і open source' },
     ],
   },
   {
