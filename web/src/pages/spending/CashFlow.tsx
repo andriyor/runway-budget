@@ -4,9 +4,10 @@ import { dailyValues } from '../../lib/history'
 import { inLatestPrices } from '../../lib/inflation'
 import { dayKey, monthKey } from '../../lib/periods'
 import { median, quantile } from '../../lib/stats'
-import { card, muted, linkButton } from '../../lib/styles'
+import { card, muted, linkButton, inputBox } from '../../lib/styles'
 import type { Account, Category, ConvertOn, Currency, Inflation, Transaction } from '../../lib/types'
 import { parentsById } from '../../lib/categories'
+import { AFTER_TAX, AVERAGE_SALARY, DEFAULT_REGION, REGION_SALARY, SAVE_NOTHING, SOURCES } from '../../lib/ukraine'
 
 // how far back the figures look, in complete months
 const MONTHS = 12
@@ -63,6 +64,17 @@ function cashFlow(
   return [...months.values()].filter((m) => first !== undefined && m.month >= first)
 }
 
+// the region whose average salary sits beside the income, kept across visits
+const REGION_KEY = 'salaryRegion'
+function readRegion() {
+  try {
+    const r = localStorage.getItem(REGION_KEY)
+    return r && r in REGION_SALARY ? r : DEFAULT_REGION
+  } catch {
+    return DEFAULT_REGION
+  }
+}
+
 type CashFlowProps = {
   transactions: Transaction[] | undefined
   accounts: Account[]
@@ -87,6 +99,7 @@ export function CashFlow({
   const [now] = useState(() => new Date())
   // each month's amounts scaled by inflation since, so months compare in today's prices
   const [real, setReal] = useState(false)
+  const [region, setRegion] = useState(readRegion)
   if (!transactions || !categories.length) return null
   const nominal = cashFlow(transactions, accounts, categories, convertOn, currency, now)
   if (!nominal?.length) return null
@@ -122,6 +135,10 @@ export function CashFlow({
           worst: months.reduce((a, b) => (b.spent > a.spent ? b : a)),
         }
       : undefined
+  // the Ukrainian average salary after tax, in this currency at today's rate
+  const today = dayKey(now.toISOString())
+  const average = convertOn(AVERAGE_SALARY * AFTER_TAX, 'UAH', currency, today)
+  const regional = convertOn(REGION_SALARY[region] * AFTER_TAX, 'UAH', currency, today)
   const tone = (x: number) => (x >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400')
   const tile = 'rounded-xl bg-zinc-50 p-3 sm:p-4 dark:bg-zinc-800/50'
   const big = 'mt-1 text-xl font-semibold tabular-nums sm:text-2xl'
@@ -154,6 +171,37 @@ export function CashFlow({
           <p className={muted}>Income per month</p>
           <p className={`${big} text-zinc-900 dark:text-zinc-100`}>{format(typicalIncome, currency)}</p>
           <p className={`mt-1 text-sm ${muted}`}>median</p>
+          {average !== undefined && regional !== undefined && typicalIncome > 0 && (
+            <div className={`mt-1 text-sm tabular-nums ${muted}`} title={SOURCES}>
+              <p>
+                {(typicalIncome / average).toFixed(1)}× the Ukrainian average salary after tax (
+                {wholeMoney(average, currency)})
+              </p>
+              <p className="mt-1 flex flex-wrap items-center gap-1.5">
+                {(typicalIncome / regional).toFixed(1)}× in
+                <select
+                  value={region}
+                  onChange={(e) => {
+                    setRegion(e.target.value)
+                    try {
+                      localStorage.setItem(REGION_KEY, e.target.value)
+                    } catch {
+                      // private mode: the choice lasts until reload
+                    }
+                  }}
+                  aria-label="Region"
+                  className={`px-2 py-0.5 text-sm text-zinc-900 outline-none dark:text-zinc-100 ${inputBox}`}
+                >
+                  {Object.keys(REGION_SALARY).map((r) => (
+                    <option key={r} value={r}>
+                      {r}
+                    </option>
+                  ))}
+                </select>
+                ({wholeMoney(regional, currency)})
+              </p>
+            </div>
+          )}
           {onUseIncome && typicalIncome > 0 && (
             <button
               type="button"
@@ -194,6 +242,11 @@ export function CashFlow({
               ? 'no income recorded'
               : `${income >= spent ? '+' : '−'}${format(Math.abs(income - spent) / months.length, currency)} kept per month on average`}
           </p>
+          {rate !== undefined && rate > 0 && (
+            <p className={`mt-1 text-sm ${muted}`} title={SOURCES}>
+              {percentOf(SAVE_NOTHING)}% of Ukrainians put nothing aside in 2026
+            </p>
+          )}
           {Math.round(fromRates) !== 0 && (
             <p className={`mt-1 text-sm tabular-nums ${muted}`} title={RATES_NOTE}>
               {fromRates >= 0 ? '+' : '−'}

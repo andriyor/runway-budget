@@ -71,6 +71,8 @@ All accounts together, in Runway's currency.
 - **Cash flow**: income (`Надходження`), spending and savings rate over the last 12 complete
   months across all accounts, with a per-month table. The median income can be sent to Runway as an
   `Average income` entry (sending it again updates that entry), so runway and goal dates use what you actually earn.
+  Beside it, your income against the Ukrainian average salary after tax (Derzhstat), and against the average of a region you pick (Cherkasy by default, remembered), and beside a
+  positive savings rate, the share of Ukrainians who put nothing aside, so your numbers have something to stand against.
   Spending also shows its usual range (the middle half of the months, p25–p75)
   and the lowest and worst months, since Runway assumes every month costs the same. Each transaction
   is converted at its day's NBU rate, and a Rates column shows what rate moves did to the USD and EUR
