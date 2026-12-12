@@ -708,6 +708,8 @@ Gaps next to [Securo](https://github.com/securo-finance/securo), a larger self-h
 - [ ] Planned payments on dates (rent on the 5th, yearly subscriptions) and the balance projected forward
 - [ ] CSV export and scheduled backups of `data.db`
 - [ ] Attach a receipt (photo or PDF) to a transaction
+- [ ] Telegram notification when a category goes over its monthly budget (or ahead of its pace), sent
+      after the Monobank sync through a bot token, once per category per month
 
 ### Tech debt
 
