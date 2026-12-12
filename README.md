@@ -164,7 +164,7 @@ the browser. Goal and wish amounts keep their own currency, with the converted v
   within 20% of its price, shows as "Looks bought" with **Bought it** to keep it as bought with that purchase or
   **Not it** to look only at later transactions. A bought wish leaves the plan and sits ticked in the card of
   the month it was bought in, with what was paid against the planned price, and that month's total counts it;
-  wishes bought in earlier months are listed under **Bought earlier**, and **Undo** puts one back. A purchase
+  earlier months with a purchase keep their card above the planned ones, as history, and **Undo** puts one back. A purchase
   can also be marked as a wish's from Transactions. Each month
   card carries the month's number. **Save N% of income first** keeps that share of income out of the
   wishlist ("pay yourself first"): month cards and spreading then measure wishes against the surplus left

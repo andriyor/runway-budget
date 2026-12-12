@@ -59,8 +59,7 @@ export function Wishlist({
     .sort((a, b) => (a.plannedFor ?? '9999').localeCompare(b.plannedFor ?? '9999'))
   const cumulative = cumulativeTargets(goals, convert)
   const [now] = useState(Date.now)
-  // bought wishes sit in the card of the month they were bought in, from this month on; earlier ones are
-  // listed under "Bought earlier"
+  // bought wishes sit in the card of the month they were bought in; earlier months' cards come first, as history
   const bought = useApi<BoughtWish[]>('/goals/bought').data ?? []
   const thisMonth = monthKey(new Date(now).toISOString())
   const boughtMonth = (b: BoughtWish) => monthKey(b.purchase?.time ?? b.boughtAt)
@@ -244,6 +243,12 @@ export function Wishlist({
       </p>
       <SaveShare share={saveShare} saved={savedFirst} left={surplus} split={split} currency={currency} />
 
+      <BoughtHistory
+        months={[...new Set(bought.map(boughtMonth).filter((m) => m < thisMonth))].sort()}
+        boughtIn={boughtIn}
+        sum={(month) => total(boughtIn(month).map(paid))}
+        currency={currency}
+      />
       <DragDropProvider
         onDragStart={() => setDragged(saved)}
         onDragOver={(event) => setDragged((g) => g && move(g, event))}
@@ -404,7 +409,6 @@ export function Wishlist({
       <div className="mt-4">
         <GoalForm wish submitLabel="Add wish" onSave={add} />
       </div>
-      <BoughtHistory bought={bought.filter((b) => boughtMonth(b) < thisMonth)} />
     </section>
   )
 }
@@ -690,17 +694,31 @@ function BoughtRow({ wish: w }: { wish: BoughtWish }) {
 }
 
 // wishes bought before this month, newest first; this month's and later ones are in their month's card
-function BoughtHistory({ bought }: { bought: BoughtWish[] }) {
-  if (bought.length === 0) return null
+// past months' purchases, a card per month before the planned ones, oldest first; not drop targets
+function BoughtHistory({
+  months,
+  boughtIn,
+  sum,
+  currency,
+}: {
+  months: string[]
+  boughtIn: (month: string) => BoughtWish[]
+  sum: (month: string) => number | undefined
+  currency: Currency
+}) {
   return (
-    <div className="mt-6 border-t border-zinc-200 pt-4 dark:border-zinc-800">
-      <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Bought earlier</h3>
-      <ul className="mt-2 divide-y divide-zinc-200 dark:divide-zinc-800">
-        {bought.map((w) => (
-          <BoughtRow key={w.id} wish={w} />
-        ))}
-      </ul>
-    </div>
+    <>
+      {months.map((month) => (
+        <div key={month} className={monthCard}>
+          <MonthHeader month={month} sum={sum(month)} surplus={undefined} saving={false} currency={currency} />
+          <ul className="mt-4 divide-y divide-zinc-200 border-t border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
+            {boughtIn(month).map((b) => (
+              <BoughtRow key={b.id} wish={b} />
+            ))}
+          </ul>
+        </div>
+      ))}
+    </>
   )
 }
 
@@ -733,14 +751,13 @@ function SortableWish({
   )
 }
 
+const monthCard = 'mt-4 rounded-xl border border-zinc-200 bg-zinc-50/70 p-4 dark:border-zinc-800 dark:bg-zinc-950/40'
+
 // a month's card; a drop target too, so a wish can go back into a month a drag has emptied
 function WishGroup({ id, children }: { id: string; children: ReactNode }) {
   const { ref } = useDroppable({ id, type: 'month', accept: 'wish', collisionPriority: CollisionPriority.Low })
   return (
-    <div
-      ref={ref}
-      className="mt-4 rounded-xl border border-zinc-200 bg-zinc-50/70 p-4 dark:border-zinc-800 dark:bg-zinc-950/40"
-    >
+    <div ref={ref} className={monthCard}>
       {children}
     </div>
   )
